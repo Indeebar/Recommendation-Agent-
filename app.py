@@ -14,19 +14,38 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 load_dotenv()
 pinecone_key = os.getenv("PINECONE_API_KEY")
 
+# Check if Pinecone API key is available
+if not pinecone_key:
+    st.error("PINECONE_API_KEY environment variable is not set. Please set it to use the application.")
+    st.stop()
+
 # Initialize Pinecone client
-pc = Pinecone(api_key=pinecone_key)
-index = pc.Index("test-index")  # Make sure this matches your actual index name
+try:
+    pc = Pinecone(api_key=pinecone_key)
+    index = pc.Index("test-index")  # Make sure this matches your actual index name
+except Exception as e:
+    st.error(f"Failed to initialize Pinecone: {str(e)}")
+    st.stop()
 
 # Load embedding model (same one you used in notebook)
-embedding_model = SentenceTransformer(
-    'sentence-transformers/all-MiniLM-L6-v2',
-    device='cpu'  # force CPU to avoid meta tensor issue
-)
-
+try:
+    embedding_model = SentenceTransformer(
+        'sentence-transformers/all-MiniLM-L6-v2',
+        device='cpu'  # force CPU to avoid meta tensor issue
+    )
+except Exception as e:
+    st.error(f"Failed to load embedding model: {str(e)}")
+    st.stop()
 
 # Load product dataset for metadata fallback (optional)
-products_df = pd.read_csv("pdf/synthetic_retail_data/products.csv")
+try:
+    products_df = pd.read_csv("pdf/synthetic_retail_data/products.csv")
+except FileNotFoundError:
+    st.error("Product data file not found. Please ensure 'pdf/synthetic_retail_data/products.csv' exists.")
+    st.stop()
+except Exception as e:
+    st.error(f"Failed to load product data: {str(e)}")
+    st.stop()
 
 # ------------------ Helper Function ------------------
 def retrieve_products(query, top_k=5, max_price=None, category=None):
